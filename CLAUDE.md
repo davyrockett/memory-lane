@@ -212,3 +212,6 @@ Local test: port 8774 (`memory-lane` in daily-practice's launch.json, or `Start 
   still shows them. The list state over the TV link carries `hol`, and the receiving device follows it (`linkHol`,
   cleared when this device's own setting is changed). Song Party has the same (group "Holiday Songs").
 - **Holiday songs only in their own group (2026-11-19, David):** never in All songs, A–Z, decades or any other group (Blue Christmas is in Elvis too, but shows only under the holiday group). `listSongs()` filters by `isHoliday(x) === (group === HOLIDAY_GROUP)`; the Auto/Always/Hide setting still decides whether the holiday group button shows.
+- **Holiday songs from lead sheets (2026-12-29):** Have Yourself a Merry Little Christmas and The Christmas Song, added by
+  `tools/add-lead-sheet.py` from David's music-notation PDFs (syllables under the notes joined at the hyphens, lines and
+  sections cut by word counts in `layout`, one mark per section). Use it for other Sibelius lead sheets: add an entry to `SONGS`.
