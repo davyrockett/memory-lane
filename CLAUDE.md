@@ -215,3 +215,4 @@ Local test: port 8774 (`memory-lane` in daily-practice's launch.json, or `Start 
 - **Holiday songs from lead sheets (2026-12-29):** Have Yourself a Merry Little Christmas and The Christmas Song, added by
   `tools/add-lead-sheet.py` from David's music-notation PDFs (syllables under the notes joined at the hyphens, lines and
   sections cut by word counts in `layout`, one mark per section). Use it for other Sibelius lead sheets: add an entry to `SONGS`.
+  Auld Lang Syne (a picture PDF from forScore) is in there too, with its public-domain words typed in and marks placed by eye.

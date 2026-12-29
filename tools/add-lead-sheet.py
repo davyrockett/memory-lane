@@ -50,7 +50,31 @@ SONGS = [dict(
                 "Listen for the turkey and the mistletoe."],
         ask=["Have you ever eaten roasted chestnuts?",
              "What did your family cook for Christmas dinner?",
-             "Did you ever get a kiss under the mistletoe?"]))]
+             "Did you ever get a kiss under the mistletoe?"])),
+    dict(   # a picture, not text: public-domain words typed in, marks and trim placed by eye
+    pdf=Path.home() / "Library/Containers/com.mgsdevelopment.forscore/Data/Documents/Auld Lang.pdf",
+    id="song-auld-lang-syne",
+    lyrics="""Should old acquaintance be forgot,
+And never brought to mind?
+Should old acquaintance be forgot,
+And auld lang syne?
+
+[Chorus]
+For auld lang syne, my dear,
+For auld lang syne,
+We'll take a cup of kindness yet,
+For auld lang syne.""",
+    marks=[{"a": 0.18, "b": 0.503}, {"a": 0.565, "b": 0.903}], trim=[0.02, 0.025, 0.98, 0.985],
+    rec=dict(
+        title="Auld Lang Syne", artist="Traditional Scottish song", year=1788, cats=[H.GROUP], seconds=70,
+        facts=["The Scottish poet Robert Burns wrote down the words in 1788.",
+               "“Auld lang syne” is Scots for “old long since,” or “times gone by.”",
+               "Guy Lombardo and his band played it on New Year’s Eve for almost 50 years."],
+        listen=["Listen for the cup of kindness.",
+                "Listen for how many times we sing “auld lang syne.”"],
+        ask=["How did you celebrate New Year’s Eve?",
+             "Is there an old friend you’d love to see again?",
+             "Did you ever make a New Year’s resolution?"]))]
 
 
 def words(path, lyric_font, chord_font, skip=(), join=()):
@@ -94,29 +118,35 @@ def words(path, lyric_font, chord_font, skip=(), join=()):
     return out
 
 
+def read_sheet(s):
+    """The song's sections (text) and marks, read from the sheet."""
+    ws = words(s["pdf"], s["lyric_font"], s["chord_font"], s.get("skip", ()), s.get("join", ()))
+    ws = ws[:len(ws) - s.get("extra", 0)]
+    need = sum(map(sum, s["layout"]))
+    if len(ws) != need:
+        raise SystemExit(f"{s['id']}: the sheet has {len(ws)} words, the layout {need}: " + " ".join(w["t"] for w in ws))
+    blocks, marks, i = [], [], 0
+    for sec in s["layout"]:
+        first, lines = ws[i + sec[0] // 2], []   # not the pickup words at the end of the line of music before
+        for n in sec:
+            line = " ".join(w["t"] for w in ws[i:i + n]); i += n
+            lines.append(line[0].upper() + line[1:])
+        last = ws[i - 1]
+        text = "\n".join(lines)
+        for a, b in s.get("fix", {}).items():
+            text = text.replace(a, b)
+        blocks.append(text)
+        marks.append({"a": round(first["page"] + first["top"], 4), "b": round(last["page"] + last["base"], 4)})
+    return blocks, marks
+
+
 def main():
     d = json.loads(H.DATA.read_text())
     for s in SONGS:
         sid = s["id"]
         if sid in d["items"] and not d["items"][sid].get("deleted"):
             print("already there:", s["rec"]["title"]); continue
-        ws = words(s["pdf"], s["lyric_font"], s["chord_font"], s.get("skip", ()), s.get("join", ()))
-        ws = ws[:len(ws) - s.get("extra", 0)]
-        need = sum(map(sum, s["layout"]))
-        if len(ws) != need:
-            raise SystemExit(f"{sid}: the sheet has {len(ws)} words, the layout {need}: " + " ".join(w["t"] for w in ws))
-        blocks, marks, i = [], [], 0
-        for sec in s["layout"]:
-            first, lines = ws[i + sec[0] // 2], []   # not the pickup words at the end of the line of music before
-            for n in sec:
-                line = " ".join(w["t"] for w in ws[i:i + n]); i += n
-                lines.append(line[0].upper() + line[1:])
-            last = ws[i - 1]
-            text = "\n".join(lines)
-            for a, b in s.get("fix", {}).items():
-                text = text.replace(a, b)
-            blocks.append(text)
-            marks.append({"a": round(first["page"] + first["top"], 4), "b": round(last["page"] + last["base"], 4)})
+        blocks, marks = ([s["lyrics"]], s["marks"]) if "lyrics" in s else read_sheet(s)
         prefix = H.DATA_DIR / "charts" / f"{sid}-{H._b36(int(time.time() * 1000))}"
         subprocess.run(["swift", str(HERE / "render-pdf.swift"), str(s["pdf"]), str(prefix)], check=True, capture_output=True)
         pages = []
@@ -124,7 +154,7 @@ def main():
             img = Image.open(png)
             lum, w, h = H.lum_small(img)
             pages.append({"src": f"charts/{png.name}", "w": img.width, "h": img.height,
-                          "rows": H.find_rows(lum, w, h), "trim": H.find_trim(lum, w, h)})
+                          "rows": H.find_rows(lum, w, h), "trim": s.get("trim") or H.find_trim(lum, w, h)})
         d["items"][sid] = dict({"type": "song"}, **s["rec"], lyrics="\n\n".join(blocks),
                                updatedAt=datetime.now(timezone.utc).isoformat(), chart={"pages": pages, "marks": marks})
         print("added", s["rec"]["title"])
